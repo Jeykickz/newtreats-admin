@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEWTREATS Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de sneakers, direct, sans chichi.
+   IDEA: l'étiquette de boîte à chaussures, avec code SKU, taille, prix.
+   PICTURE: chaque paire devient une carte-étiquette avec sa photo détourée.
+   COLOUR: noir encre, blanc carton, accent orange boîte (#ff5a1f).
+   TYPE: Archivo Black pour les titres, Archivo pour le reste. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#111);--card:light-dark(#fff,#1b1b1b);--ink:light-dark(#111,#f1eee8);--mute:light-dark(#6b6760,#a39f98);--line:light-dark(#dcd7cc,#2f2f2f);--acc:#ff5a1f;--ok:#1f8a4c;--bad:#c62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#f4f1ea;border-bottom:6px solid var(--acc)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px;flex-wrap:wrap}
+header h1{font-size:clamp(26px,4vw,38px);letter-spacing:.5px}
+header h1 span{color:var(--acc)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#f4f1ea;border:1.5px solid #444;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+nav button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
+</style>
+<header><div class="wrap">
+  <h1>NEWTREATS <span>Atelier</span></h1>
+  <nav id="nav">
+    <button data-v="ajout" aria-current="true">Ajouter des paires</button>
+    <button data-v="prix">Prix</button>
+    <button data-v="historique">Historique</button>
+    <button data-v="reglages">Réglages</button>
+  </nav>
+</div></header>
+
+<style>
+main.wrap{padding-block:28px 60px}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);margin-bottom:20px}
+.panel h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 14px}
+textarea{width:100%;min-height:170px;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font-size:16px;font-family:ui-monospace,Menlo,monospace;resize:vertical}
+input[type=password],input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;font-weight:700;background:#111;color:#f4f1ea}
+:root[data-theme=dark] .btn,.btn.alt{background:var(--ink);color:var(--bg)}
+.btn.acc{background:var(--acc);color:#111}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,nav button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.status{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1.5px dashed var(--line);margin-top:14px;font-weight:500}
+.status:empty{display:none}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none;animation:p 1s infinite alternate}
+.dot.ok{background:var(--ok);animation:none}.dot.bad{background:var(--bad);animation:none}
+@keyframes p{to{opacity:.25}}
+a{color:inherit}
+</style>
+<main class="wrap">
+
+<section class="view on" id="v-ajout">
+  <div class="panel">
+    <h2>Ajouter des paires</h2>
+    <p class="hint">Une paire par ligne : le SKU, puis le lien de la photo StockX si tu l'as (clic droit sur la photo → « Copier l'adresse de l'image »). Sans lien, le robot essaie de la trouver tout seul.</p>
+    <textarea id="skus" placeholder="DZ5485-612 https://images.stockx.com/images/Air-Jordan-1-Retro-High-OG-Chicago-Reimagined-Product.jpg&#10;U9060GRY"></textarea>
+    <div class="row">
+      <button class="btn" id="bPreview">Aperçu</button>
+      <button class="btn acc" id="bCreate">Créer en brouillon</button>
+      <span class="hint" style="margin:0">L'aperçu ne crée rien. Les produits créés arrivent en brouillon dans Shopify.</span>
+    </div>
+    <div class="status" id="addStatus"></div>
+  </div>
+  <div id="cards"></div>
+</section>
+
+<style>
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px}
+.tag{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.tag .ph{aspect-ratio:7/5;background:repeating-conic-gradient(light-dark(#eee,#222) 0 25%,transparent 0 50%) 0 0/20px 20px;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:10px}
+.tag .ph img{width:100%;height:100%;object-fit:contain}
+.tag .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.tag .sku{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--mute)}
+.tag h3{font-size:18px}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);width:max-content}
+.badge.ok{background:var(--ok);border-color:var(--ok);color:#fff}.badge.bad{background:var(--bad);border-color:var(--bad);color:#fff}.badge.acc{background:var(--acc);border-color:var(--acc);color:#111}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px 12px;font-size:13px;margin-top:4px}
+.sizes div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted var(--line);padding:2px 0;white-space:nowrap}
+.sizes b{font-variant-numeric:tabular-nums}
+.sizes .out{color:var(--mute)}
+</style>
+
+<section class="view" id="v-prix">
+  <div class="panel">
+    <h2 id="pxTitle">Mise à jour des prix</h2>
+    <p class="hint" id="pxDate">Chargement…</p>
+    <div id="pxTotals" class="kpis"></div>
+    <div class="row">
+      <button class="btn" id="bTest">Tester sur 3 paires</button>
+      <button class="btn ghost" id="bAll">Lancer sur toutes les paires</button>
+    </div>
+    <div class="status" id="pxStatus"></div>
+  </div>
+  <div class="panel">
+    <h2>Prix automatiques</h2>
+    <p class="hint">Quand c'est activé, les passages du mercredi et du samedi modifient vraiment les prix sur ta boutique. Désactivé = simulation uniquement.</p>
+    <div class="row"><span id="applyState" class="badge">…</span><button class="btn ghost" id="bApply">…</button></div>
+    <div class="status" id="applyMsg"></div>
+  </div>
+  <div class="panel">
+    <h2>Plus gros changements</h2>
+    <p class="hint">Les 150 tailles dont le prix bouge le plus au dernier passage.</p>
+    <div class="scroll"><table class="stack" id="pxTable"><thead><tr><th>Paire</th><th>Taille</th><th>StockX</th><th>Avant</th><th>Après</th><th>Bénéfice</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:10px 0 4px}
+.kpi{background:var(--bg);border-radius:12px;padding:14px}
+.kpi b{display:block;font:clamp(26px,4vw,36px)/1 "Archivo Black",sans-serif}
+.kpi span{font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--bad)}.down{color:var(--ok)}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+
+<section class="view" id="v-historique">
+  <div class="panel">
+    <h2>Historique</h2>
+    <p class="hint">Les 20 derniers passages du robot.</p>
+    <div class="scroll"><table class="stack" id="hTable"><thead><tr><th>Quoi</th><th>Quand</th><th>Résultat</th><th>Durée</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="v-reglages">
+  <div class="panel">
+    <h2>Connexion</h2>
+    <p class="hint">Colle ici ta clé GitHub (elle commence par <code>github_pat_</code>). Elle reste uniquement dans ce navigateur, sur cet appareil.</p>
+    <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…">
+    <div class="row"><button class="btn acc" id="bSave">Enregistrer et tester</button><button class="btn ghost" id="bForget">Oublier la clé</button></div>
+    <div class="status" id="tokMsg"></div>
+  </div>
+</section>
+</main>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const REPO='https://api.github.com/repos/Jeykickz/newtreats-pricer';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+let token=store.get('nt_token');
+
+function status(el,txt,kind){el.innerHTML=txt?`<span class="dot ${kind||''}"></span><span>${txt}</span>`:''}
+async function gh(path,opt={}){
+  if(!token)throw new Error('NOKEY');
+  const r=await fetch(path.startsWith('http')?path:REPO+path,{...opt,headers:{Authorization:'Bearer '+token,Accept:opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===401)throw new Error('Clé GitHub refusée : vérifie-la dans Réglages.');
+  if(r.status===404&&opt.soft)return null;
+  if(!r.ok)throw new Error('GitHub a répondu '+r.status);
+  if(opt.blob)return r.blob();
+  return r.status===204?null:(opt.raw?JSON.parse(await r.text()):r.json());
+}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function dispatch(file,inputs){await gh(`/actions/workflows/${file}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs})})}
+async function findRun(id){const d=await gh('/actions/runs?event=workflow_dispatch&per_page=30');return (d.workflow_runs||[]).find(r=>r.display_title==='UI '+id)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitRun(id,el,label,onTick){
+  const t0=Date.now();let run;
+  while(Date.now()-t0<6*3600e3){
+    try{run=await findRun(id)}catch(e){}
+    const mins=Math.floor((Date.now()-t0)/60000);
+    if(run&&run.status==='completed')return run;
+    status(el,`${label} — ${run?(run.status==='queued'?'en file d\'attente':'en cours'):'démarrage'}${mins?` (${mins} min)`:''}…`);
+    if(onTick)await onTick();
+    await sleep(run?8000:4000);
+  }
+  return run;
+}
+function needKey(el){status(el,'Ajoute d\'abord ta clé GitHub dans <a href="#reglages">Réglages</a>.','bad')}
+
+/* navigation */
+function show(v){if(!['ajout','prix','historique','reglages'].includes(v))v='ajout';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  if(v==='prix')loadPrices();if(v==='historique')loadHistory();}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v}});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ajout */
+const draftKey='nt_draft';$('#skus').value=store.get(draftKey);
+$('#skus').addEventListener('input',()=>store.set(draftKey,$('#skus').value));
+function parseLines(){
+  return $('#skus').value.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const m=l.match(/^([A-Za-z0-9][A-Za-z0-9._\/-]*)[\s=,;]*(https?:\/\/\S+)?/);return m?{sku:m[1].toUpperCase(),img:m[2]||''}:null}).filter(Boolean)}
+const statusTxt={preview:['Aperçu prêt',''],created:['Créé en brouillon','ok'],exists:['Déjà sur la boutique','acc'],not_found:['Introuvable sur StockX','bad'],no_stock:['Aucune taille en vente sur StockX','bad'],error:['Erreur Shopify','bad']};
+async function renderCards(data){
+  const box=$('#cards');
+  box.innerHTML=(data.items||[]).map((it,i)=>{const [t,k]=statusTxt[it.status]||[it.status,''];
+    const sizes=(it.sizes||[]).map(s=>`<div class="${s.price?'':'out'}"><span>${esc(s.size)}</span><b>${s.price?esc(s.price)+' €':'épuisé'}</b></div>`).join('');
+    return `<article class="tag"><div class="ph" id="ph${i}">${it.thumb?'Photo…':(it.sizes?(it.photo_source?'Détourage raté : ajoute la photo à la main':'Photo non trouvée : ajoute le lien'):'')}</div>
+    <div class="bd"><span class="sku">${esc(it.sku)}${it.brand?' · '+esc(it.brand):''}</span><h3>${esc(it.title||it.sku)}</h3>
+    <span class="badge ${k}">${t}</span>${it.admin_url?`<a href="${esc(it.admin_url)}" target="_blank" rel="noopener">Ouvrir dans Shopify →</a>`:''}
+    ${sizes?`<div class="sizes">${sizes}</div>`:''}</div></article>`}).join('');
+  for(const [i,it] of (data.items||[]).entries()){if(!it.thumb)continue;
+    try{const b=await gh(`/contents/${it.thumb}?ref=ui-data`,{raw:true,blob:true});const ph=$('#ph'+i);
+      if(ph){ph.textContent='';const img=new Image();img.alt=it.title||it.sku;img.src=URL.createObjectURL(b);ph.append(img)}}catch(e){}}
+}
+async function runAdd(create){
+  const el=$('#addStatus');if(!token)return needKey(el);
+  const lines=parseLines();if(!lines.length)return status(el,'Ajoute au moins un SKU.','bad');
+  const id=newId();const skus=lines.map(l=>l.img?`${l.sku}=${l.img}`:l.sku).join(', ');
+  $('#bPreview').disabled=$('#bCreate').disabled=true;$('#cards').innerHTML='';
+  try{
+    await dispatch('add-products.yml',{skus,create:String(create),request_id:id});
+    const label=create?`Création de ${lines.length} paire${lines.length>1?'s':''}`:`Aperçu de ${lines.length} paire${lines.length>1?'s':''}`;
+    let shown=0;
+    const run=await waitRun(id,el,label,async()=>{const d=await gh(`/contents/add/${id}.json?ref=ui-data`,{raw:true,soft:true}).catch(()=>null);if(d&&d.items.length>shown){shown=d.items.length;await renderCards(d)}});
+    const d=await gh(`/contents/add/${id}.json?ref=ui-data`,{raw:true,soft:true});
+    if(d)await renderCards(d);
+    if(run&&run.conclusion==='success'){const n=(d?.items||[]).filter(x=>x.status==='created').length;
+      status(el,create?`Terminé : ${n} produit${n>1?'s':''} créé${n>1?'s':''} en brouillon.`:'Aperçu terminé. Si tout est bon, clique sur « Créer en brouillon ».','ok')}
+    else status(el,`Le robot a rencontré un problème. <a href="${esc(run?.html_url||'#')}" target="_blank" rel="noopener">Voir le détail</a>`,'bad');
+  }catch(e){status(el,esc(e.message==='NOKEY'?'Ajoute ta clé dans Réglages.':e.message),'bad')}
+  $('#bPreview').disabled=$('#bCreate').disabled=false;
+}
+$('#bPreview').addEventListener('click',()=>runAdd(false));
+$('#bCreate').addEventListener('click',()=>runAdd(true));
+
+/* prix */
+const fmt=n=>new Intl.NumberFormat('fr-FR').format(n);
+async function loadPrices(){
+  const el=$('#pxStatus');if(!token){needKey(el);return}
+  try{
+    const d=await gh('/contents/prices/latest.json?ref=ui-data',{raw:true,soft:true});
+    if(!d){$('#pxDate').textContent='Pas encore de résultat enregistré. Lance un test.';}
+    else{
+      const when=new Date(d.date.replace(' UTC','Z').replace(' ','T'));
+      $('#pxDate').textContent=`Dernier passage : ${when.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})} — ${d.applied?'prix appliqués sur la boutique':'simulation (rien modifié)'}${d.limit?` — test sur ${d.limit} paires`:''}`;
+      const t=d.totals||{};
+      $('#pxTotals').innerHTML=[['Paires vérifiées',d.products],['Prix modifiés',t.updated],['Tailles épuisées',t.sold_out],['Inchangés',t.unchanged],['Introuvables',t.skipped],['Erreurs',t.errors]].map(([l,v])=>`<div class="kpi"><b>${fmt(v||0)}</b><span>${l}</span></div>`).join('');
+      $('#pxTable tbody').innerHTML=(d.biggest_changes||[]).map(r=>{const o=parseFloat(r.old_price),n=parseFloat(r.new_price);const cls=n>o?'up':'down';
+        return `<tr><td>${esc(r.product)}</td><td>${esc(r.size)}</td><td class="n">${r.stockx_lowest_ask?esc(r.stockx_lowest_ask)+' €':'—'}</td><td class="n">${esc(r.old_price)} €</td><td class="n ${isNaN(n)?'':cls}">${isNaN(n)?'épuisé':esc(r.new_price)+' €'}</td><td class="n">${r.net_margin?esc(Math.round(r.net_margin))+' €':'—'}</td></tr>`}).join('')||'<tr><td colspan="6">Aucun changement.</td></tr>';
+    }
+    await loadApply();
+  }catch(e){status(el,esc(e.message),'bad')}
+}
+async function runPrices(limit){
+  const el=$('#pxStatus');if(!token)return needKey(el);
+  const id=newId();$('#bTest').disabled=$('#bAll').disabled=true;
+  try{await dispatch('update-prices.yml',{limit:String(limit),request_id:id});
+    const run=await waitRun(id,el,limit?`Test des prix sur ${limit} paires`:'Mise à jour de toutes les paires (1 à 5 h)');
+    if(run&&run.conclusion==='success'){status(el,'Terminé.','ok');await loadPrices()}
+    else status(el,`Problème pendant le passage. <a href="${esc(run?.html_url||'#')}" target="_blank" rel="noopener">Voir le détail</a>`,'bad');
+  }catch(e){status(el,esc(e.message),'bad')}
+  $('#bTest').disabled=$('#bAll').disabled=false;
+}
+$('#bTest').addEventListener('click',()=>runPrices(3));
+let allArmed=false;
+$('#bAll').addEventListener('click',()=>{if(!allArmed){allArmed=true;$('#bAll').textContent='Sûr ? Ça dure plusieurs heures — cliquer pour confirmer';setTimeout(()=>{allArmed=false;$('#bAll').textContent='Lancer sur toutes les paires'},6000);return}allArmed=false;$('#bAll').textContent='Lancer sur toutes les paires';runPrices(0)});
+
+let applyOn=false,applyArmed=false;
+async function loadApply(){
+  try{const v=await gh('/actions/variables/APPLY',{soft:true});applyOn=!!v&&String(v.value).toLowerCase()==='true';
+    $('#applyState').textContent=applyOn?'Activé : les prix changent vraiment':'Désactivé : simulation';$('#applyState').className='badge '+(applyOn?'ok':'');
+    $('#bApply').textContent=applyOn?'Désactiver':'Activer les prix automatiques';}
+  catch(e){$('#applyState').textContent='Inconnu';status($('#applyMsg'),'La clé n\'a pas le droit « Variables ». Voir Réglages.','bad')}
+}
+$('#bApply').addEventListener('click',async()=>{
+  const el=$('#applyMsg');
+  if(!applyOn&&!applyArmed){applyArmed=true;$('#bApply').textContent='Confirmer : modifier les vrais prix';status(el,'Les prochains passages modifieront les prix sur ta boutique. Clique encore pour confirmer.');setTimeout(()=>{if(applyArmed){applyArmed=false;loadApply();status(el,'')}},8000);return}
+  applyArmed=false;
+  try{const body=JSON.stringify({name:'APPLY',value:applyOn?'false':'true'});
+    const exists=await gh('/actions/variables/APPLY',{soft:true});
+    await gh(exists?'/actions/variables/APPLY':'/actions/variables',{method:exists?'PATCH':'POST',body});
+    status(el,applyOn?'Prix automatiques désactivés.':'Prix automatiques activés.','ok');await loadApply();}
+  catch(e){status(el,esc(e.message),'bad')}
+});
+
+/* historique */
+const dur=r=>{const s=(new Date(r.updated_at)-new Date(r.run_started_at||r.created_at))/1000;return s<90?Math.round(s)+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1).replace('.',',')+' h'};
+async function loadHistory(){
+  const tb=$('#hTable tbody');if(!token){tb.innerHTML='<tr><td colspan="5">Ajoute ta clé dans Réglages.</td></tr>';return}
+  try{const d=await gh('/actions/runs?per_page=20');
+    tb.innerHTML=(d.workflow_runs||[]).map(r=>{const what=r.name==='Add products from SKU'?'Ajout de paires':'Mise à jour des prix';
+      const res=r.status!=='completed'?'<span class="badge acc">En cours</span>':r.conclusion==='success'?'<span class="badge ok">OK</span>':r.conclusion==='cancelled'?'<span class="badge">Annulé</span>':'<span class="badge bad">Problème</span>';
+      return `<tr><td>${what}${r.event==='schedule'?' (auto)':''}</td><td>${esc(new Date(r.created_at).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'}))}</td><td>${res}</td><td class="n">${r.status==='completed'?dur(r):'—'}</td><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">Détail</a></td></tr>`}).join('');
+  }catch(e){tb.innerHTML=`<tr><td colspan="5">${esc(e.message)}</td></tr>`}
+}
+
+/* réglages */
+$('#tok').value=token?'••••••••':'';
+$('#bSave').addEventListener('click',async()=>{const el=$('#tokMsg');const v=$('#tok').value.trim();
+  if(v&&!v.startsWith('•'))token=v;if(!token)return status(el,'Colle ta clé d\'abord.','bad');
+  status(el,'Test de la clé…');
+  try{await gh('');store.set('nt_token',token);$('#tok').value='••••••••';status(el,'Clé OK, tout est prêt.','ok')}
+  catch(e){status(el,esc(e.message),'bad')}});
+$('#bForget').addEventListener('click',()=>{token='';store.set('nt_token','');$('#tok').value='';status($('#tokMsg'),'Clé supprimée de cet appareil.','ok')});
+
+show(location.hash.slice(1)||(token?'ajout':'reglages'));
+}
+</script>
+</body>
+</html>
